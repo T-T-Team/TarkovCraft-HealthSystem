@@ -15,7 +15,7 @@
     ],
     "amount": {
       "type": "tarkovcraft_core:config",
-      "location": "medsystem:bloodSystem/shockPerHpLoss",
+      "identifier": "medsystem:bloodSystem/shockPerHpLoss",
       "default": 0.04
     }
   }

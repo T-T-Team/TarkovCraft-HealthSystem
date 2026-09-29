@@ -9,7 +9,7 @@
       "type": "medsystem:random_chance",
       "base_chance": {
         "type": "tarkovcraft_core:config",
-        "location": "medsystem:statusEffects/bleedChance",
+        "identifier": "medsystem:statusEffects/bleedChance",
         "default": 0.025
       },
       "functions": [
@@ -18,7 +18,7 @@
           "tag": "medsystem:sharp_tools",
           "multiplier": {
             "type": "tarkovcraft_core:config",
-            "location": "medsystem:statusEffects/sharpToolBleedMultiplier",
+            "identifier": "medsystem:statusEffects/sharpToolBleedMultiplier",
             "default": 2.5
           }
         }

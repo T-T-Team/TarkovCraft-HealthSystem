@@ -7,11 +7,11 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.ExtraCodecs;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.level.Level;
-import tnt.tarkovcraft.core.common.data.number.NumberProvider;
 import tnt.tarkovcraft.medsystem.common.blood_system.BloodSystemManager;
 import tnt.tarkovcraft.medsystem.common.blood_system.assignment.EntityBloodSystem;
 import tnt.tarkovcraft.medsystem.common.init.MedSystemConsumeEffects;
@@ -21,7 +21,7 @@ import java.util.function.UnaryOperator;
 
 public record RemoveShockConsumeEffect(float amount) implements ConsumeEffect {
 
-    public static final MapCodec<RemoveShockConsumeEffect> CODEC = NumberProvider.POSITIVE_FLOAT
+    public static final MapCodec<RemoveShockConsumeEffect> CODEC = ExtraCodecs.POSITIVE_FLOAT
             .xmap(RemoveShockConsumeEffect::new, RemoveShockConsumeEffect::amount).fieldOf("amount");
     public static final StreamCodec<RegistryFriendlyByteBuf, RemoveShockConsumeEffect> STREAM_CODEC = ByteBufCodecs.fromCodecWithRegistries(CODEC.codec());
 
