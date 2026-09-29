@@ -14,8 +14,8 @@
     ],
     "amount": {
       "type": "tarkovcraft_core:config",
-      "config": "medsystem",
-      "field": "bloodSystem.shockPerLimbLoss",
+      "config_id": "medsystem",
+      "path": "bloodSystem.shockPerLimbLoss",
       "default": 0.25
     }
   }

@@ -13,8 +13,8 @@
       "type": "medsystem:random_chance",
       "base_chance": {
         "type": "tarkovcraft_core:config",
-        "config": "medsystem",
-        "field": "statusEffects.fractureChance",
+        "config_id": "medsystem",
+        "path": "statusEffects.fractureChance",
         "default": 0.03
       },
       "functions": [
@@ -23,8 +23,8 @@
           "tag": "medsystem:blunt_tools",
           "multiplier": {
             "type": "tarkovcraft_core:config",
-            "config": "medsystem",
-            "field": "statusEffects.bluntToolFractureMultiplier",
+            "config_id": "medsystem",
+            "path": "statusEffects.bluntToolFractureMultiplier",
             "default": 2.5
           }
         }
@@ -44,8 +44,8 @@
           "type": "medsystem:set_value",
           "value": {
             "type": "tarkovcraft_core:config",
-            "config": "medsystem",
-            "field": "statusEffects.fractureDuration",
+            "config_id": "medsystem",
+            "path": "statusEffects.fractureDuration",
             "default": -1
           }
         }
@@ -60,8 +60,8 @@
       "type": "medsystem:add_shock",
       "amount": {
         "type": "tarkovcraft_core:config",
-        "config": "medsystem",
-        "field": "bloodSystem.shockPerLimbLoss",
+        "config_id": "medsystem",
+        "path": "bloodSystem.shockPerLimbLoss",
         "default": 0.1
       }
     }

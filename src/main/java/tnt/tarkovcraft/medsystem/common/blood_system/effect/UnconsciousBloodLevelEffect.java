@@ -4,18 +4,19 @@ import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.valueproviders.IntProvider;
 import net.minecraft.world.entity.LivingEntity;
-import tnt.tarkovcraft.core.common.data.number.NumberProvider;
 import tnt.tarkovcraft.core.common.util.AttributeNumber;
+import tnt.tarkovcraft.core.util.Codecs;
 import tnt.tarkovcraft.medsystem.common.blood_system.UnconsciousOptions;
 import tnt.tarkovcraft.medsystem.common.blood_system.UnconsciousState;
 import tnt.tarkovcraft.medsystem.common.blood_system.assignment.EntityBloodSystem;
 import tnt.tarkovcraft.medsystem.common.blood_system.assignment.EntityBloodSystemDefinition;
 
-public record UnconsciousBloodLevelEffect(int duration, AttributeNumber chance, UnconsciousOptions options) implements BloodLevelEffect {
+public record UnconsciousBloodLevelEffect(IntProvider duration, AttributeNumber chance, UnconsciousOptions options) implements BloodLevelEffect {
 
     public static final MapCodec<UnconsciousBloodLevelEffect> CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
-            NumberProvider.DURATION.fieldOf("duration").forGetter(UnconsciousBloodLevelEffect::duration),
+            Codecs.DURATION_INT_PROVIDER.fieldOf("duration").forGetter(UnconsciousBloodLevelEffect::duration),
             AttributeNumber.CODEC.optionalFieldOf("chance", AttributeNumber.constant(1.0)).forGetter(UnconsciousBloodLevelEffect::chance),
             UnconsciousOptions.CODEC.fieldOf("options").forGetter(UnconsciousBloodLevelEffect::options)
     ).apply(instance, UnconsciousBloodLevelEffect::new));
@@ -24,7 +25,7 @@ public record UnconsciousBloodLevelEffect(int duration, AttributeNumber chance, 
     public void applyEffects(LivingEntity entity, ServerLevel level, EntityBloodSystem bloodSystem) {
         double chance = this.chance.getValue(entity);
         RandomSource random = entity.getRandom();
-        applyUnconsciousMode(bloodSystem, entity, random, (float) chance, this.duration, this.options);
+        applyUnconsciousMode(bloodSystem, entity, random, (float) chance, this.duration.sample(random), this.options);
     }
 
     public static void applyUnconsciousMode(EntityBloodSystem bloodSystem, LivingEntity entity, RandomSource random, float chance, int duration, UnconsciousOptions options) {
