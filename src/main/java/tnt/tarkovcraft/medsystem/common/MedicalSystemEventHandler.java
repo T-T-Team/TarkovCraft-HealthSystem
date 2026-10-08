@@ -27,6 +27,7 @@ import net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.player.ItemEntityPickupEvent;
 import net.neoforged.neoforge.event.entity.player.ItemTooltipEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import tnt.tarkovcraft.core.api.event.EntityWeightUpdateEvent;
 import tnt.tarkovcraft.core.api.event.StaminaEvent;
 import tnt.tarkovcraft.medsystem.MedicalSystem;
@@ -66,6 +67,17 @@ public final class MedicalSystemEventHandler {
             BloodSystemManager.handleNewEntity(livingEntity);
             // damage system
             livingEntity.setData(MedSystemDataAttachments.DAMAGE_CONTEXT, DamageContext.createEmptyInstance());
+        }
+    }
+
+    @SubscribeEvent
+    private void onPlayerRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        Player player = event.getEntity();
+        HealthContainer container = HealthContainer.getAttached(player);
+        if (container != null && event.isEndConquered()) { // conquering end triggers complete attribute refresh and clears the custom max health attribute from player...
+            HealthContainerDefinition definition = container.getDefinition();
+            definition.updateEntityMaxHealth(player, container);
+            HealthSystem.synchronizeEntity(player);
         }
     }
 
