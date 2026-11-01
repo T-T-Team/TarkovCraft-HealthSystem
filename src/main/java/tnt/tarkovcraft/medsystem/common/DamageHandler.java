@@ -51,9 +51,8 @@ import java.util.Map;
 
 public final class DamageHandler {
 
-    // written from integrated server thread, read from client render thread
-    private static volatile boolean hitDebugEnabled = false;
-    private static volatile HitCalculationResultDebugInfo hitDebugInfo = null;
+    private static boolean hitDebugEnabled = false;
+    private static HitCalculationResultDebugInfo hitDebugInfo = null;
     private static final float DECAL_MELEE_SCALE = 0.5F;
     private static final float DECAL_PROJECTILE_SCALE = 0.4F;
     private static final double DECAL_MOTION_LIMIT = 0.6;
@@ -150,8 +149,8 @@ public final class DamageHandler {
 
             // apply health container damage
             LimbContainer limbContainer = container.getLimbContainer();
-            limbContainer.hurt(context, damage);
-            float totalDamage = distributedDamage.values().stream().reduce(0.0F, Float::sum);
+            Map<Limb, Float> appliedDamage = limbContainer.hurt(context, distributedDamage);
+            float totalDamage = appliedDamage.values().stream().reduce(0.0F, Float::sum);
             int lostLimbCount = context.getLostLimbsCount();
             if (totalDamage > 0.0F) {
                 context.triggerAdvancements(entity);
@@ -160,7 +159,7 @@ public final class DamageHandler {
                 if (!damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                     SkillSystem.triggerAndSynchronize(MedSystemSkillEvents.DAMAGE_TAKEN, entity, totalDamage);
                     // apply post-damage effects
-                    triggerStatusEffectEvent(entity, container, context, distributedDamage, totalDamage, lostLimbCount);
+                    triggerStatusEffectEvent(entity, container, context, appliedDamage, totalDamage, lostLimbCount);
                     // blood decals
                     if (!context.getHits().isEmpty() && bloodDecalColor != null) {
                         HitInfo hit = context.getHits().getFirst();

@@ -20,6 +20,7 @@ import tnt.tarkovcraft.medsystem.util.HealthHelper;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -131,13 +132,14 @@ public final class LimbContainer implements Iterable<Limb> {
         return this.getLimbs().anyMatch(predicate);
     }
 
-    public void hurt(DamageContext damageContext, float incomingDamage) {
-        Map<Limb, Float> distributedDamage = damageContext.getDamage(incomingDamage);
+    public Map<Limb, Float> hurt(DamageContext damageContext, Map<Limb, Float> distributedDamage) {
+        Map<Limb, Float> appliedDamage = new LinkedHashMap<>();
         for (Map.Entry<Limb, Float> entry : distributedDamage.entrySet()) {
             Limb limb = entry.getKey();
             float amount = entry.getValue();
-            this.hurtLimb(damageContext, limb, amount);
+            this.hurtLimb(damageContext, limb, amount, appliedDamage);
         }
+        return appliedDamage;
     }
 
     public void recoverFullHealth() {
@@ -167,13 +169,16 @@ public final class LimbContainer implements Iterable<Limb> {
         }
     }
 
-    private void hurtLimb(DamageContext context, Limb limb, float limbDamage) {
+    private void hurtLimb(DamageContext context, Limb limb, float limbDamage, Map<Limb, Float> appliedDamage) {
         float scaledDamage = limb.getScaledDamage(limbDamage);
         float damage = Math.min(limb.getHealth(), scaledDamage);
         // only damage which could not be absorbed by this limb is transferred, converted back to unscaled amount
         float leftover = scaledDamage > 0.0F ? limbDamage * (scaledDamage - damage) / scaledDamage : 0.0F;
         boolean wasDead = limb.isDead();
         limb.hurt(damage);
+        if (damage > 0.0F) {
+            appliedDamage.merge(limb, damage, Float::sum);
+        }
         if (!limb.isVital() && limb.isDead() != wasDead) {
             context.addLostLimb(limb);
         }
@@ -186,7 +191,7 @@ public final class LimbContainer implements Iterable<Limb> {
             DamageSource source = context.getSource();
             float pooledDamage = (source.is(DamageTypeTags.BYPASSES_ARMOR) ? leftover : limb.getScaledTransferDamage(leftover)) / aliveLimbs.size();
             for (Limb liveLimb : aliveLimbs) {
-                this.hurtLimb(context, liveLimb, pooledDamage);
+                this.hurtLimb(context, liveLimb, pooledDamage, appliedDamage);
             }
         }
     }
