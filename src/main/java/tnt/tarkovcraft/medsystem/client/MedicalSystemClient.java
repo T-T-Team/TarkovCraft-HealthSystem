@@ -47,6 +47,7 @@ import tnt.tarkovcraft.medsystem.client.particle.BloodDecalParticle;
 import tnt.tarkovcraft.medsystem.client.particle.BloodDripParticle;
 import tnt.tarkovcraft.medsystem.client.screen.HealthScreen;
 import tnt.tarkovcraft.medsystem.client.shader.*;
+import tnt.tarkovcraft.medsystem.common.DamageHandler;
 import tnt.tarkovcraft.medsystem.common.blood_system.BloodSystemManager;
 import tnt.tarkovcraft.medsystem.common.blood_system.UnconsciousAnimationState;
 import tnt.tarkovcraft.medsystem.common.blood_system.assignment.EntityBloodSystem;
@@ -210,6 +211,7 @@ public final class MedicalSystemClient {
 
     private void onClientTick(ClientTickEvent.Post event) {
         Minecraft client = Minecraft.getInstance();
+        DamageHandler.setHitDebugEnabled(client.debugEntries.isCurrentlyEnabled(HitResultInfoDebugRenderer.IDENTIFIER));
         if (client.player == null || !MedicalSystem.getConfig().forceEntityRotationSynchronization) return;
         float yBodyRot = Mth.wrapDegrees(client.player.yBodyRot);
         ClientPacketDistributor.sendToServer(new C2S_SendMyRotation(yBodyRot));

@@ -51,7 +51,9 @@ import java.util.Map;
 
 public final class DamageHandler {
 
-    private static HitCalculationResultDebugInfo hitDebugInfo = null;
+    // written from integrated server thread, read from client render thread
+    private static volatile boolean hitDebugEnabled = false;
+    private static volatile HitCalculationResultDebugInfo hitDebugInfo = null;
     private static final float DECAL_MELEE_SCALE = 0.5F;
     private static final float DECAL_PROJECTILE_SCALE = 0.4F;
     private static final double DECAL_MOTION_LIMIT = 0.6;
@@ -77,13 +79,17 @@ public final class DamageHandler {
             return;
         }
 
+        // damage is applied only on server, no need to calculate hits on client
+        Level level = entity.level();
+        if (level.isClientSide())
+            return;
+
         HitCalculationContext context = new HitCalculationContext(livingEntity, container, source);
         DamageResolver resolver = MedicalSystem.DAMAGE_RESOLVER.getResolver(context);
         HitCalculationResult result = resolver.calculate(context);
 
-        Level level = entity.level();
         MinecraftServer server = level.getServer();
-        if (!level.isClientSide() && !server.isDedicatedServer()) {
+        if (hitDebugEnabled && !server.isDedicatedServer()) {
             hitDebugInfo = HitCalculationResultDebugInfo.collectDebugData(context, result);
         }
 
@@ -296,5 +302,12 @@ public final class DamageHandler {
 
     public static HitCalculationResultDebugInfo getHitDebugInfo() {
         return hitDebugInfo;
+    }
+
+    public static void setHitDebugEnabled(boolean enabled) {
+        hitDebugEnabled = enabled;
+        if (!enabled) {
+            hitDebugInfo = null;
+        }
     }
 }
