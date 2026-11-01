@@ -34,6 +34,7 @@ public final class DamageContext {
         this.context = context;
         this.result = result;
         this.lostLimbs.clear();
+        this.damagedSlots.clear();
     }
 
     public boolean isInitialized() {
