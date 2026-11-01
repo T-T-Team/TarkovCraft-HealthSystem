@@ -168,8 +168,10 @@ public final class LimbContainer implements Iterable<Limb> {
     }
 
     private void hurtLimb(DamageContext context, Limb limb, float limbDamage) {
-        float damage = Math.min(limb.getHealth(), limb.getScaledDamage(limbDamage));
-        float leftover = limbDamage - damage;
+        float scaledDamage = limb.getScaledDamage(limbDamage);
+        float damage = Math.min(limb.getHealth(), scaledDamage);
+        // only damage which could not be absorbed by this limb is transferred, converted back to unscaled amount
+        float leftover = scaledDamage > 0.0F ? limbDamage * (scaledDamage - damage) / scaledDamage : 0.0F;
         boolean wasDead = limb.isDead();
         limb.hurt(damage);
         if (!limb.isVital() && limb.isDead() != wasDead) {
