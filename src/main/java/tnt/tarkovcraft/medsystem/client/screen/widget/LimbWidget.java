@@ -6,6 +6,7 @@ import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import org.joml.Vector4i;
 import tnt.tarkovcraft.core.client.screen.listener.SimpleClickListener;
 import tnt.tarkovcraft.core.util.helper.ARGB;
 import tnt.tarkovcraft.core.util.helper.RenderUtils;
@@ -39,6 +40,10 @@ public class LimbWidget extends AbstractWidget {
             HealthOverlayConfiguration overlay = MedicalSystemClient.getConfig().healthOverlay;
             return HealthLayer.getColor(overlay.deadLimbColor, overlay.colorSchema, selectedLimb) | 0xFF << 24;
         };
+    }
+
+    public LimbWidget(Vector4i posAndSize, Limb limb, Font font, Screen parent) {
+        this(posAndSize.x, posAndSize.y, posAndSize.z, posAndSize.w, limb, font, parent);
     }
 
     @Override
@@ -76,6 +81,15 @@ public class LimbWidget extends AbstractWidget {
 
     public void setColorProvider(ToIntFunction<Limb> colorProvider) {
         this.colorProvider = colorProvider;
+    }
+
+    public void setDefaultColorProvider(boolean healable) {
+        this.setColorProvider(limb -> {
+            HealthOverlayConfiguration overlay = MedicalSystemClient.getConfig().healthOverlay;
+            return healable
+                    ? HealthLayer.getColor(overlay.deadLimbColor, overlay.colorSchema, limb) | 0xFF << 24
+                    : Integer.decode(overlay.deadLimbColor) | 0xFF << 24;
+        });
     }
 
     public void setOnClick(SimpleClickListener onClick) {

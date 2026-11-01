@@ -8,7 +8,6 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.joml.Vector2f;
-import org.joml.Vector4i;
 import tnt.tarkovcraft.core.api.client.SynchronizableScreen;
 import tnt.tarkovcraft.core.client.screen.ColorPalette;
 import tnt.tarkovcraft.core.client.screen.renderable.LabelRenderable;
@@ -17,14 +16,11 @@ import tnt.tarkovcraft.core.util.HorizontalAlignment;
 import tnt.tarkovcraft.core.util.helper.TextHelper;
 import tnt.tarkovcraft.medsystem.api.MedSystemConstants;
 import tnt.tarkovcraft.medsystem.api.heal.HealItemAttributes;
-import tnt.tarkovcraft.medsystem.client.MedicalSystemClient;
-import tnt.tarkovcraft.medsystem.client.config.HealthOverlayConfiguration;
-import tnt.tarkovcraft.medsystem.client.overlay.HealthLayer;
 import tnt.tarkovcraft.medsystem.client.screen.widget.LimbHealthWidget;
 import tnt.tarkovcraft.medsystem.client.screen.widget.LimbWidget;
 import tnt.tarkovcraft.medsystem.common.effect.StatusEffect;
-import tnt.tarkovcraft.medsystem.common.effect.StatusEffectType;
 import tnt.tarkovcraft.medsystem.common.effect.util.EffectVisibility;
+import tnt.tarkovcraft.medsystem.common.effect.util.StatusEffectHelper;
 import tnt.tarkovcraft.medsystem.common.health.HealthContainer;
 import tnt.tarkovcraft.medsystem.common.health.HealthContainerDefinition;
 import tnt.tarkovcraft.medsystem.common.health.HealthContainerDisplay;
@@ -95,46 +91,38 @@ public class SelectLimbScreen extends Screen implements SynchronizableScreen {
             this.addError();
             return;
         }
+        int healthWidth = 80;
+        List<LimbHealthWidget> healthWidgets = new ArrayList<>();
         HealthContainer container = target.getData(MedSystemDataAttachments.HEALTH_CONTAINER);
         HealthContainerDefinition definition = container.getDefinition();
         HealthContainerDisplay display = definition.display();
+        HealthContainerDisplayLayout layout = new HealthContainerDisplayLayout(container, display);
         Vector2f center = new Vector2f(this.width / 2.0F, this.height / 2.0F);
-        float scale = (this.width / 256.0F);
-        List<LimbHealthWidget> healthWidgets = new ArrayList<>();
-        display.accept((limbCode, data) -> {
-            Limb limb = container.getLimbByCode(limbCode);
-            Vector4i rect = data.getGuiPos(scale, center);
-            boolean isLimbHealable = attributes.canUseOnLimb(limb, itemStack, container, target);
-            LimbWidget widget = this.addRenderableWidget(new LimbWidget(rect.x, rect.y, rect.z, rect.w, limb, this.font, this));
+        layout.centerAt(center);
+        layout.setupScaling(healthWidth, this.width);
+        layout.build((limb, pos) -> {
+            boolean healable = attributes.canUseOnLimb(limb, itemStack, container, target);
+            LimbWidget widget = this.addRenderableWidget(new LimbWidget(pos, limb, this.font, this));
             widget.setScale(3);
-            widget.setColorProvider(value -> {
-                HealthOverlayConfiguration overlay = MedicalSystemClient.getConfig().healthOverlay;
-                if (isLimbHealable) {
-                    return HealthLayer.getColor(overlay.deadLimbColor, overlay.colorSchema, value) | 0xFF << 24;
-                }
-                return Integer.decode(overlay.deadLimbColor) | 0xFF << 24;
-            });
-            widget.addTooltip(limb.getDisplayName().copy().withStyle(ChatFormatting.BOLD, isLimbHealable ? ChatFormatting.GREEN : ChatFormatting.RED));
+            widget.setDefaultColorProvider(healable);
+            widget.addTooltip(limb.getDisplayName().copy().withStyle(ChatFormatting.BOLD, healable ? ChatFormatting.GREEN : ChatFormatting.RED));
 
-            List<StatusEffect> effects = limb.getStatusEffects().getEffectsStream()
-                    .filter(ef -> StatusEffectType.isVisible(ef, EffectVisibility.UI))
-                    .toList();
-            int healthWidth = 80;
+            List<StatusEffect> effects = StatusEffectHelper.listByVisibility(limb, EffectVisibility.UI);
             int healthHeight = effects.isEmpty() ? 20 : 33;
-            int xOffset = (int) ((rect.x + rect.z / 2f) - center.x);
-            int healthX = HealthScreen.getHealthLabelWidgetX(xOffset, rect.x, healthWidth, rect.z);
-            int healthY = rect.y + (rect.w - healthHeight) / 2;
+            int xOffset = (int) ((pos.x + pos.z / 2f) - center.x);
+            int healthX = HealthScreen.getHealthLabelWidgetX(xOffset, pos.x, healthWidth, pos.z);
+            int healthY = pos.y + (pos.w - healthHeight) / 2;
             LimbHealthWidget healthWidget = new LimbHealthWidget(healthX, healthY, healthWidth, healthHeight, this.font, limb, this);
             healthWidget.setEffects(effects);
-            healthWidget.setFrameColor(isLimbHealable ? widget.getColor() : 0xFF << 24);
-            healthWidget.setFrameHoverColor(isLimbHealable ? ColorPalette.YELLOW : 0xFF << 24);
-            healthWidget.setTextColor(isLimbHealable ? widget.getColor() : 0xFF444444);
+            healthWidget.setFrameColor(healable ? widget.getColor() : 0xFF << 24);
+            healthWidget.setFrameHoverColor(healable ? ColorPalette.YELLOW : 0xFF << 24);
+            healthWidget.setTextColor(healable ? widget.getColor() : 0xFF444444);
             healthWidget.setEffectDetail(false);
-            healthWidget.setTextHoverColor(isLimbHealable ? ColorPalette.YELLOW : 0xFF999999);
+            healthWidget.setTextHoverColor(healable ? ColorPalette.YELLOW : 0xFF999999);
             healthWidget.setClickListener(() -> this.limbClicked(limb));
             healthWidgets.add(healthWidget);
 
-            if (isLimbHealable) {
+            if (healable) {
                 widget.setOnClick(() -> this.limbClicked(limb));
                 widget.addTooltip(LABEL_CLICK_TO_SELECT);
             } else {

@@ -22,6 +22,7 @@ import tnt.tarkovcraft.medsystem.common.health.Limb;
 import tnt.tarkovcraft.medsystem.common.health.StatusEffectQueue;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Optional;
 
 public final class StatusEffectHelper {
@@ -67,6 +68,16 @@ public final class StatusEffectHelper {
             ReceiveStatusEffectTrigger.triggerCriterion(player, effect);
         }
         globalEffects.painEffectTick(entity, 5, true);
+    }
+
+    public static List<StatusEffect> listByVisibility(Limb limb, EffectVisibility visibility) {
+        return listByVisibility(limb.getStatusEffects(), visibility);
+    }
+
+    public static List<StatusEffect> listByVisibility(StatusEffectMap effects, EffectVisibility visibility) {
+        return effects.getEffectsStream()
+                .filter(effect -> StatusEffectType.isVisible(effect, visibility))
+                .toList();
     }
 
     public static void removeEffect(StatusEffectSubmitter submitter, StatusEffectMap effects, LivingEntity entity, @Nullable Limb limb, HealthContainer container, Holder<StatusEffectType<?>> holder) {
