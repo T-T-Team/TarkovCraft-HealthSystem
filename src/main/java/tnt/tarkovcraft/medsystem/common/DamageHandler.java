@@ -274,9 +274,12 @@ public final class DamageHandler {
         boolean projectile = source.is(DamageTypeTags.IS_PROJECTILE);
         Vec3 direction = getDirection(source, projectile);
         BloodDripParticleOptions options = new BloodDripParticleOptions(color);
-        double dx = Math.min(direction.x, DECAL_MOTION_LIMIT);
+        // limit horizontal motion length while keeping its direction
+        double horizontalMotion = direction.horizontalDistance();
+        double motionScale = horizontalMotion > DECAL_MOTION_LIMIT ? DECAL_MOTION_LIMIT / horizontalMotion : 1.0;
+        double dx = direction.x * motionScale;
         double dy = 0.05;
-        double dz = Math.min(direction.z, DECAL_MOTION_LIMIT);
+        double dz = direction.z * motionScale;
         HealthHelper.submitServerBleedParticles(options, particleCount, position.x, position.y, position.z, dx, dy, dz, 0.6D, entity);
     }
 
