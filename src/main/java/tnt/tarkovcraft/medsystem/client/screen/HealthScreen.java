@@ -7,7 +7,6 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Vector2f;
-import org.joml.Vector4i;
 import tnt.tarkovcraft.core.client.screen.CharacterSubScreen;
 import tnt.tarkovcraft.core.client.screen.ColorPalette;
 import tnt.tarkovcraft.core.client.screen.renderable.IconWithLabelRenderable;
@@ -25,9 +24,12 @@ import tnt.tarkovcraft.medsystem.common.blood_system.BloodConfiguration;
 import tnt.tarkovcraft.medsystem.common.blood_system.assignment.EntityBloodSystem;
 import tnt.tarkovcraft.medsystem.common.config.BloodSystemConfig;
 import tnt.tarkovcraft.medsystem.common.effect.StatusEffect;
-import tnt.tarkovcraft.medsystem.common.effect.StatusEffectType;
 import tnt.tarkovcraft.medsystem.common.effect.util.EffectVisibility;
-import tnt.tarkovcraft.medsystem.common.health.*;
+import tnt.tarkovcraft.medsystem.common.effect.util.StatusEffectHelper;
+import tnt.tarkovcraft.medsystem.common.health.HealthContainer;
+import tnt.tarkovcraft.medsystem.common.health.HealthContainerDefinition;
+import tnt.tarkovcraft.medsystem.common.health.HealthContainerDisplay;
+import tnt.tarkovcraft.medsystem.common.health.LimbContainer;
 import tnt.tarkovcraft.medsystem.common.init.MedSystemDataAttachments;
 
 import java.util.ArrayList;
@@ -111,35 +113,34 @@ public class HealthScreen extends CharacterSubScreen {
             renderable.setHorizontalTextOffset(3);
         }
 
+        List<LimbHealthWidget> healthWidgets = getHealthWidgets(definition);
+        healthWidgets.forEach(this::addRenderableOnly);
+    }
+
+    private List<LimbHealthWidget> getHealthWidgets(HealthContainerDefinition definition) {
         Vector2f center = new Vector2f(this.width / 2.0F, this.height / 2.0F);
         List<LimbHealthWidget> healthWidgets = new ArrayList<>();
-        float scale = (this.height / 256.0F) * 2.0F;
+        int healthWidth = 80;
         HealthContainerDisplay display = definition.display();
-        display.accept((limbCode, data) -> {
-            Limb limb = this.healthContainer.getLimbByCode(limbCode);
-            Vector4i pos = data.getGuiPos(scale, center);
-            int x = pos.x;
-            int y = pos.y;
-            int width = pos.z;
-            int height = pos.w;
-            int xOffset = (int) ((pos.x + width / 2f) - center.x);
-            LimbWidget limbWidget = this.addRenderableOnly(new LimbWidget(x, y, width, height, limb, this.font));
+        HealthContainerDisplayLayout layout = new HealthContainerDisplayLayout(this.healthContainer, display);
+        layout.centerAt(center);
+        layout.setupScaling(healthWidth, this.width);
+        layout.build((limb, pos) -> {
+            int xOffset = (int) ((pos.x + pos.z / 2f) - center.x);
+            LimbWidget limbWidget = this.addRenderableOnly(new LimbWidget(pos, limb, this.font));
             limbWidget.setScale(3);
             // status effects
-            List<StatusEffect> effects = limb.getStatusEffects().getEffectsStream().filter(ef -> StatusEffectType.isVisible(ef, EffectVisibility.UI))
-                    .toList();
-            int healthWidth = 80;
+            List<StatusEffect> effects = StatusEffectHelper.listByVisibility(limb, EffectVisibility.UI);
             int healthHeight = effects.isEmpty() ? 20 : 33;
-            int healthX = getHealthLabelWidgetX(xOffset, x, healthWidth, width);
-            int healthY = y + (height - healthHeight) / 2;
+            int healthX = getHealthLabelWidgetX(xOffset, pos.x, healthWidth, pos.z);
+            int healthY = pos.y + (pos.w - healthHeight) / 2;
             LimbHealthWidget healthWidget = new LimbHealthWidget(healthX, healthY, healthWidth, healthHeight, this.font, limb);
             healthWidget.setEffects(effects);
             healthWidget.setTextHoverColor(ColorPalette.WHITE);
 
             healthWidgets.add(healthWidget); // add to list for later addition so it can be rendered on top
         });
-
-        healthWidgets.forEach(this::addRenderableOnly);
+        return healthWidgets;
     }
 
     static int getHealthLabelWidgetX(int xOffset, int posX, int labelWidth, int limbWidth) {
