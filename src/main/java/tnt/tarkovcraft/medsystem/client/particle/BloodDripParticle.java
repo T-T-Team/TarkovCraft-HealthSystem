@@ -6,6 +6,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import tnt.tarkovcraft.core.util.helper.ARGB;
@@ -41,17 +42,29 @@ public final class BloodDripParticle extends TextureSheetParticle {
     public void move(double x, double y, double z) {
         if (!this.stoppedByCollision) {
             if (this.hasPhysics && (x != 0.0 || y != 0.0 || z != 0.0) && x * x + y * y + z * z < MAXIMUM_COLLISION_VELOCITY_SQUARED) {
-                BlockHitResult result = this.level.clip(new ClipContext(this.getPos(), this.getPos().add(x, y, z), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, CollisionContext.empty()));
-                if (result.getType() != BlockHitResult.Type.MISS) {
-                    Vec3 hit = result.getLocation();
-                    Direction direction = result.getDirection();
-                    this.onCollision(hit.x, hit.y, hit.z, direction, result.getBlockPos());
-                    return;
+                Vec3 from = this.getPos();
+                Vec3 to = from.add(x, y, z);
+                boolean colliderCollision = this.tryCollide(from, to, ClipContext.Block.COLLIDER); // first try colliders - works for transparent blocks such as glass
+                if (!colliderCollision) {
+                    this.tryCollide(from, to, ClipContext.Block.VISUAL); // and then visual covers passable blocks such as snow layers etc
                 }
             }
             this.setBoundingBox(this.getBoundingBox().move(x, y, z));
             this.setLocationFromBoundingbox();
         }
+    }
+
+    private boolean tryCollide(Vec3 from, Vec3 to, ClipContext.Block blockClipContext) {
+        ClipContext context = new ClipContext(from, to, blockClipContext, ClipContext.Fluid.NONE, CollisionContext.empty());
+        BlockHitResult result = this.level.clip(context);
+        if (result.getType() != HitResult.Type.MISS) {
+            Vec3 hit = result.getLocation();
+            Direction direction = result.getDirection();
+            BlockPos hitPos = result.getBlockPos();
+            this.onCollision(hit.x, hit.y, hit.z, direction, hitPos);
+            return true;
+        }
+        return false;
     }
 
     private void onCollision(double x, double y, double z, Direction direction, BlockPos position) {
