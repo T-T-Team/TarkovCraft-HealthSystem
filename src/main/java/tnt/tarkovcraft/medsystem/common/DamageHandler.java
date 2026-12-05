@@ -100,7 +100,7 @@ public final class DamageHandler {
     }
 
     // Entity armor damage recalculation
-    @SubscribeEvent
+    @SubscribeEvent(receiveCanceled = true)
     private void onLivingDamage(LivingIncomingDamageEvent event) {
         // calculate correct damage for armor and so on
         LivingEntity entity = event.getEntity();
