@@ -113,26 +113,14 @@ public final class BleedStatusEffect extends EntityCausedStatusEffect {
                     DamageSource damageSource = MedSystemDamageTypes.causeBleedDamage(access, this.getCausingEntity(serverLevel));
                     float damage = stageConfig.bleedAmount * RAW_DAMAGE_SCALE;
                     entity.hurt(damageSource, damage);
-                }
-
-                if (bloodLost > 0.0F) {
+                    this.handleParticles(entity, context.container(), null, stageConfig.decalCount, () -> entity.getBoundingBox().getCenter());
+                } else if (bloodLost > 0.0F) {
                     // blood loss stat
                     StatisticTracker.incrementOptional(entity, MedSystemStats.BLOOD_LOST, Mth.floor(bloodLost * 1000));
                     // bleed particles
                     float decalMultiplier = bloodLost / stageConfig.bleedAmount;
                     HealthContainer container = context.container();
-                    Integer particleColor = DamageHandler.getBloodColor(entity, container, EntityBloodSystem.getAttached(entity));
-                    if (particleColor != null) {
-                        RandomSource random = level.getRandom();
-                        BloodDripParticleOptions options = new BloodDripParticleOptions(particleColor);
-                        Vec3 position = this.getParticlePosition(entity, container, limb);
-                        Vec3 delta = entity.getDeltaMovement();
-                        double baseDelta = 0.03;
-                        double xd = random.nextFloat() * (baseDelta * 2.0F) - baseDelta + delta.x;
-                        double yd = 0.02F;
-                        double zd = random.nextFloat() * (baseDelta * 2.0F) - baseDelta + delta.z;
-                        HealthHelper.submitServerBleedParticles(options, Mth.ceil(stageConfig.decalCount * decalMultiplier), position.x, position.y, position.z, xd, yd, zd, 3.5, entity);
-                    }
+                    this.handleParticles(entity, container, EntityBloodSystem.getAttached(entity), Mth.ceil(stageConfig.decalCount * decalMultiplier), () -> this.getParticlePosition(entity, container, limb));
                 }
             }
         }
@@ -184,6 +172,21 @@ public final class BleedStatusEffect extends EntityCausedStatusEffect {
         String state = definition.getCurrentEntityState(entity);
         EntityHitboxContainer.LimbHitboxDefinition hitbox = hitboxContainer.getLimbHitbox(limb.getLimbCode(), state);
         return hitbox.toWorldSpaceHitbox(entity).getCenter();
+    }
+
+    private void handleParticles(LivingEntity entity, @Nullable HealthContainer container, @Nullable EntityBloodSystem bloodSystem, int count, Supplier<Vec3> posProvider) {
+        Integer particleColor = DamageHandler.getBloodColor(entity, container, bloodSystem);
+        if (particleColor == null)
+            return;
+        RandomSource random = entity.getRandom();
+        BloodDripParticleOptions options = new BloodDripParticleOptions(particleColor);
+        Vec3 delta = entity.getDeltaMovement();
+        double baseDelta = 0.03;
+        double xd = random.nextFloat() * (baseDelta * 2.0F) - baseDelta + delta.x;
+        double yd = 0.02F;
+        double zd = random.nextFloat() * (baseDelta * 2.0F) - baseDelta + delta.z;
+        Vec3 position = posProvider.get();
+        HealthHelper.submitServerBleedParticles(options, count, position.x, position.y, position.z, xd, yd, zd, 3.5, entity);
     }
 
     public static boolean needsTourniquet(BleedStatusEffect effect) {
