@@ -148,8 +148,8 @@ public final class DamageHandler {
 
             // apply health container damage
             LimbContainer limbContainer = container.getLimbContainer();
-            limbContainer.hurt(context, damage);
-            float totalDamage = distributedDamage.values().stream().reduce(0.0F, Float::sum);
+            Map<Limb, Float> appliedDamage = limbContainer.hurt(context, distributedDamage);
+            float totalDamage = appliedDamage.values().stream().reduce(0.0F, Float::sum);
             int lostLimbCount = context.getLostLimbsCount();
             if (totalDamage > 0.0F) {
                 context.triggerAdvancements(entity);
@@ -158,7 +158,7 @@ public final class DamageHandler {
                 if (!damageSource.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) {
                     SkillSystem.triggerAndSynchronize(MedSystemSkillEvents.DAMAGE_TAKEN, entity, totalDamage);
                     // apply post-damage effects
-                    triggerStatusEffectEvent(entity, container, context, distributedDamage, totalDamage, lostLimbCount);
+                    triggerStatusEffectEvent(entity, container, context, appliedDamage, totalDamage, lostLimbCount);
                     // blood decals
                     if (!context.getHits().isEmpty() && bloodDecalColor != null) {
                         HitInfo hit = context.getHits().getFirst();
